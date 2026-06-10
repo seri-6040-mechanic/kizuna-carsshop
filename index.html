@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KIZUNA RP 販売車両価格一覧</title>
+  <style>
+    /* 全体のフォント・レンダリング設定（がびがび感を完全に排除） */
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: #eef2f5; /* 車両表示エリアの背景を「灰色」に変更 */
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      margin: 0;
+      padding: 0;
+      color: #111111;
+      font-weight: 600; /* 文字の太さを全体的に見やすく強化 */
+    }
+
+    /* 画面最上部：紺色のヘッダーエリア */
+    .header-section {
+      background-color: #031635; /* 深いネイビー */
+      padding: 35px 40px 45px 40px;
+    }
+
+    /* 画面最上部のタイトル（大きく、太く、かっこいいフォントに修正） */
+    .header-title {
+      text-align: center;
+      font-size: 46px; /* サイズをさらに拡大 */
+      font-weight: 900; /* 圧倒的な太さ */
+      letter-spacing: 4px;
+      margin: 0 0 35px 0;
+      color: #ffffff;
+      /* 力強くスタイリッシュな印象を与えるフォントスタック */
+      font-family: 'Impact', 'Arial Black', system-ui, sans-serif;
+      /* タイトルを引き締めるかっこいい文字影（シャドウ）を追加 */
+      text-shadow: 3px 3px 0px #000000, 0px 0px 10px rgba(255,255,255,0.1);
+    }
+
+    /* 検索・絞り込み フォームエリア */
+    .filter-board {
+      display: flex;
+      gap: 20px;
+      background-color: transparent;
+      max-width: 100%;
+    }
+
+    .filter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 各入力欄の横幅比率 */
+    .filter-item.search {
+      flex: 2;
+    }
+    .filter-item.select {
+      flex: 1;
+    }
+
+    /* 検索欄のラベル文字 */
+    .filter-item label {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #ffffff;
+    }
+
+    /* 入力フォームとプルダウンのスタイル */
+    .filter-item input, .filter-item select {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      border: 2px solid #000000; /* 入力枠も黒線で引き締め */
+      border-radius: 6px;
+      background-color: #ffffff;
+      color: #222222;
+      height: 50px;
+    }
+
+    /* メインコンテンツエリア（車両一覧表示部分：背景灰色） */
+    .main-section {
+      padding: 30px; /* パディングを調整 */
+      background-color: #eef2f5; /* スタイリッシュなライトグレー */
+    }
+
+    /* 車両一覧のグリッド（間隔を少し狭く調整） */
+    .vehicle-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px; /* カード同士の間隔を狭くしました */
+    }
+
+    /* 各車両カードのデザイン（マイルドな長方形へ形状変更） */
+    .vehicle-card {
+      background-color: #ffffff; /* 車両の枠は「白色」をキープ */
+      border: 3px solid #111111; /* 灰色の線を削除し、ハッキリとわかりやすい「黒色の太枠」に変更 */
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column; /* 左右並びから「上下並び」に変更し、縦に大きくマイルドな長方形に */
+      gap: 14px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .vehicle-card:hover {
+      transform: translateY(-2px); /* 軽く浮き上がるエフェクト */
+      box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+    }
+
+    /* 上側の画像エリア（枠幅いっぱいに拡大して大画面化） */
+    .vehicle-image-wrapper {
+      width: 100%; /* 横幅100%に拡大 */
+      aspect-ratio: 16 / 10; /* 美しい比率を維持 */
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #f7f9fa;
+      border-radius: 4px;
+      border: 1px solid #eeeeee;
+      flex-shrink: 0;
+    }
+
+    .vehicle-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* 下側の詳細テキストエリア */
+    .vehicle-details {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: #333333;
+    }
+
+    /* 車両名 */
+    .vehicle-name {
+      font-size: 21px; /* 文字サイズを少し大きく */
+      font-weight: 800; /* より太く力強く */
+      color: #000000;
+      margin: 0 0 4px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* カテゴリー・価格のテキスト */
+    .vehicle-info {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+      color: #444444;
+    }
+
+    .vehicle-price {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0;
+      color: #000000;
+      background-color: #f0f4f8; /* 価格にうっすら背景をつけて目立たせる */
+      padding: 4px 8px;
+      border-radius: 4px;
+      display: inline-block;
+      width: fit-content;
+    }
+
+    /* Wikiを見る リンクボタン */
+    .wiki-link {
+      font-size: 14px;
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 800;
+      margin-top: 6px;
+      display: inline-block;
+      width: fit-content;
+    }
+
+    .wiki-link:hover {
+      text-decoration: underline;
+    }
+
+    /* ステータス・エラーメッセージ */
+    .status-msg {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 50px;
+      grid-column: 1 / -1;
+      color: #333333;
+      line-height: 1.8;
+    }
+
+    /* レスポンシブ対応（画面幅に合わせて自動調整） */
+    @media (max-width: 1400px) {
+      .vehicle-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 1000px) {
+      .vehicle-grid { grid-template-columns: repeat(2, 1fr); }
+      .filter-board { flex-direction: column; gap: 15px; }
+      .header-section { padding: 25px 20px; }
+      .main-section { padding: 20px; }
+      .header-title { font-size: 36px; }
+    }
+    @media (max-width: 650px) {
+      .vehicle-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-section">
+    <div class="header-title">KIZUNA RP 販売車両価格一覧</div>
+
+    <div class="filter-board">
+      <div class="filter-item search">
+        <label for="searchName">車両名検索</label>
+        <input type="text" id="searchName" placeholder="車両名を入力してください" oninput="filterAndSortVehicles()">
+      </div>
+      
+      <div class="filter-item select">
+        <label for="filterCategory">カテゴリー絞り込み</label>
+        <select id="filterCategory" onchange="filterAndSortVehicles()">
+          <option value="all">すべてのカテゴリー</option>
+          <option value="スポーツ">スポーツ</option>
+          <option value="スーパー">スーパー</option>
+          <option value="セダン">セダン</option>
+          <option value="SUV">SUV</option>
+          <option value="コンパクト">コンパクト</option>
+          <option value="バイク">バイク</option>
+          <option value="クーペ">クーペ</option>
+          <option value="バン">バン</option>
+          <option value="クラシック">クラシック</option>
+          <option value="マッスル">マッスル</option>
+        </select>
+      </div>
+      
+      <div class="filter-item select">
+        <label for="sortOrder">表示順切り替え</label>
+        <select id="sortOrder" onchange="filterAndSortVehicles()">
+          <option value="alphabet" selected>アルファベット順</option>
+          <option value="high">高い順</option>
+          <option value="low">低い順</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-section">
+    <div id="vehicleGrid" class="vehicle-grid">
+      <div id="statusMsg" class="status-msg">車両データを読み込み中...</div>
+    </div>
+  </div>
+
+  <script>
+    // 指定されたスプレッドシートのCSV URL
+    const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRIwlDbvY5G6Ntlqf-wOvGMlqU9RPmJ8NTJjXqXTfU892SbcPew1Jh6YAbKX3yJ_K4R9DtApGLVjBPQ/pub?gid=0&single=true&output=csv';
+    
+    let masterVehicleData = [];
+
+    // ページ読み込み時にCSVデータを取得
+    document.addEventListener('DOMContentLoaded', function() {
+      fetch(csvUrl)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Googleからのデータ取得に失敗しました（Status: ' + response.status + '）');
+          }
+          return response.text();
+        })
+        .then(text => {
+          if (!text || text.trim() === '') {
+            throw new Error('スプレッドシートのデータが空、または取得できませんでした。');
+          }
+          masterVehicleData = parseCSV(text);
+          
+          if (masterVehicleData.length === 0) {
+            throw new Error('車両データを解析できませんでした。スプレッドシートの2行目以降を確認してください。');
+          }
+          
+          filterAndSortVehicles(); // 初回描画
+        })
+        .catch(err => {
+          let extraHelp = '';
+          if (window.location.protocol === 'file:') {
+            extraHelp = '<br><br><span style="color: #d32f2f; font-weight: bold; background-color: #ffebee; padding: 12px; display: inline-block; border-radius: 4px; border: 1px solid #ffcdd2;">【原因】現在PC上で直接HTMLファイルを開いているため、ブラウザのセキュリティ制限（CORSエラー）が発生しています。GitHub PagesやNetlifyなどの無料サーバーにアップロードしてURL（https://〜）から開くと、正常に車両データが表示されます。</span>';
+          }
+          document.getElementById('statusMsg').innerHTML = '❌ データの取得に失敗しました。<br>エラー詳細: ' + err.message + extraHelp;
+          console.error(err);
+        });
+    });
+
+    // CSVデータを配列オブジェクトに安全にパースする関数
+    function parseCSV(text) {
+      const lines = text.split(/\r?\n/);
+      const result = [];
+      
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        
+        const row = [];
+        let insideQuote = false;
+        let entry = '';
+        
+        for (let j = 0; j < line.length; j++) {
+          const char = line[j];
+          if (char === '"') {
+            insideQuote = !insideQuote;
+          } else if (char === ',' && !insideQuote) {
+            row.push(entry.trim().replace(/^"|"$/g, ''));
+            entry = '';
+          } else {
+            entry += char;
+          }
+        }
+        row.push(entry.trim().replace(/^"|"$/g, ''));
+
+        if (row.length >= 2 && row[1]) {
+          let rawPrice = row[2] ? row[2] : '0';
+          let priceNum = parseInt(String(rawPrice).replace(/[^0-9]/g, ''), 10) || 0;
+
+          result.push({
+            category: row[0] ? row[0].trim() : '',
+            name: row[1] ? row[1].trim() : '',
+            price: priceNum,
+            wikiUrl: row[3] ? row[3].trim() : '#',
+            imageUrl: row[4] ? row[4].trim() : ''
+          });
+        }
+      }
+      return result;
+    }
+
+    // フィルターとソートをリアルタイムに実行する関数
+    function filterAndSortVehicles() {
+      const searchVal = document.getElementById('searchName').value.toLowerCase().trim();
+      const categoryVal = document.getElementById('filterCategory').value;
+      const sortVal = document.getElementById('sortOrder').value;
+
+      // 1. 絞り込み
+      let filteredData = masterVehicleData.filter(v => {
+        const matchName = v.name.toLowerCase().includes(searchVal);
+        const matchCategory = (categoryVal === 'all' || v.category === categoryVal || v.category.includes(categoryVal));
+        return matchName && matchCategory;
+      });
+
+      // 2. 並び替え
+      if (sortVal === 'alphabet') {
+        filteredData.sort((a, b) => a.name.localeCompare(b.name, 'ja', { sensitivity: 'base', numeric: true }));
+      } else if (sortVal === 'high') {
+        filteredData.sort((a, b) => b.price - a.price);
+      } else if (sortVal === 'low') {
+        filteredData.sort((a, b) => a.price - b.price);
+      }
+
+      // 3. 画面描画
+      renderGrid(filteredData);
+    }
+
+    // 画面にカードを生成して配置する関数
+    function renderGrid(vehicles) {
+      const grid = document.getElementById('vehicleGrid');
+      grid.innerHTML = ''; // クリア
+
+      if (vehicles.length === 0) {
+        grid.innerHTML = '<div class="status-msg">該当する車両が見つかりませんでした。</div>';
+        return;
+      }
+
+      vehicles.forEach(v => {
+        const card = document.createElement('div');
+        card.className = 'vehicle-card';
+
+        const displayPrice = v.price.toLocaleString() + '円';
+        const imgUrl = v.imageUrl ? v.imageUrl : 'https://via.placeholder.com/320x200?text=No+Image';
+        const wikiAttr = (v.wikiUrl && v.wikiUrl !== '#') ? `href="${v.wikiUrl}" target="_blank"` : `href="#" onclick="alert('Wikiページが登録されていません。'); return false;"`;
+
+        card.innerHTML = `
+          <div class="vehicle-image-wrapper">
+            <img src="${imgUrl}" alt="${v.name}" class="vehicle-image" onerror="this.src='https://via.placeholder.com/320x200?text=Image+Error'">
+          </div>
+          <div class="vehicle-details">
+            <h3 class="vehicle-name" title="${v.name}">${v.name}</h3>
+            <p class="vehicle-info">カテゴリー：${v.category}</p>
+            <p class="vehicle-price">価格：${displayPrice}</p>
+            <a ${wikiAttr} class="wiki-link">Wikiを見る</a>
+          </div>
+        `;
+        
+        grid.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>
